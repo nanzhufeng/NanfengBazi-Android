@@ -156,8 +156,7 @@ class TymeProfessionalFortuneResolver(
                 monthlyTimeline = current.monthlyTimeline
                 dailyTimeline = current.dailyTimeline.map { item ->
                     val selected = item.observedAt == selectedAt
-                    item.copy(selected = selected, subtitle = if (selected) "已选" else
-                        LocalDate.parse(item.key.removePrefix("day_")).dayOfWeek.chineseShortName())
+                    item.copy(selected = selected)
                 }
                 hourlyTimeline = buildHourlyTimeline(coveredResult, selectedAt, dayMaster)
             }
@@ -698,7 +697,7 @@ private fun buildDailyTimeline(
         buildTimelineItem(
             key = "day_$date",
             label = "${date.monthValue}/${date.dayOfMonth}",
-            subtitle = if (selected) "已选" else date.dayOfWeek.chineseShortName(),
+            subtitle = date.dayOfWeek.chineseShortName(),
             observedAt = at,
             pillar = pillar,
             selected = selected,

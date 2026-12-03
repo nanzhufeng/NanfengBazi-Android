@@ -86,7 +86,7 @@ internal class AiVisionScreenshotOcrEngine(
             put("model", provider.model)
             put("stream", true)
             put("stream_options", buildJsonObject { put("include_usage", true) })
-            put("temperature", 0)
+            if (aiModelSupportsTemperature(provider)) put("temperature", 0)
             if (provider.providerId == AiCommentaryProviderId.QWEN) {
                 put("enable_thinking", false)
                 put("max_tokens", 2_800)

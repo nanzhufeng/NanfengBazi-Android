@@ -48,6 +48,13 @@ internal object AiCommentaryCostEstimator {
     )
 
     private val fixedPrices = mapOf(
+        "anthropic/claude-opus-5.5" to price("openrouter-public-prices-2026-11-21-v1", "4", "20"),
+        "qwen/qwen4-max" to price("openrouter-public-prices-2026-11-20-v1", "1.425", "4.275"),
+        "anthropic/claude-fable-5.2" to price("openrouter-public-prices-2026-11-20-v1", "8", "40"),
+        "anthropic/claude-sonnet-5.5" to price("openrouter-public-prices-2026-11-20-v1", "2", "10"),
+        "qwen/qwen3.8-flash" to price("openrouter-public-prices-2026-11-20-v1", "0.15", "0.47"),
+        "deepseek/deepseek-v4-pro-0813" to price("openrouter-public-prices-2026-11-20-v1", "1.32", "3.96"),
+        "qwen4-max" to price("qwen-cn-beijing-standard-2026-11-20-v1", "10", "30", "CNY"),
         "anthropic/claude-fable-5" to price(OPENROUTER_PRICE_VERSION, "10", "50"),
         "anthropic/claude-opus-5" to price(OPENROUTER_PRICE_VERSION, "5", "25"),
         "anthropic/claude-sonnet-5" to price(OPENROUTER_PRICE_VERSION, "2", "10"),
@@ -56,6 +63,26 @@ internal object AiCommentaryCostEstimator {
     )
 
     private val inputTieredPrices = mapOf(
+        "openai/gpt-6.2-astra" to listOf(
+            InputTier(271999, price("openrouter-public-prices-2026-11-20-v1", "8", "40")),
+            InputTier(Long.MAX_VALUE, price("openrouter-public-prices-2026-11-20-v1", "16", "60")),
+        ),
+        "openai/gpt-6.2-sol" to listOf(
+            InputTier(271999, price("openrouter-public-prices-2026-11-20-v1", "2", "10")),
+            InputTier(Long.MAX_VALUE, price("openrouter-public-prices-2026-11-20-v1", "4", "15")),
+        ),
+        "openai/gpt-6.1-terra" to listOf(
+            InputTier(271999, price("openrouter-public-prices-2026-11-20-v1", "1", "5")),
+            InputTier(Long.MAX_VALUE, price("openrouter-public-prices-2026-11-20-v1", "2", "7.5")),
+        ),
+        "anthropic/claude-haiku-5.5" to listOf(
+            InputTier(99999, price("openrouter-public-prices-2026-11-20-v1", "0.1", "0.5")),
+            InputTier(Long.MAX_VALUE, price("openrouter-public-prices-2026-11-20-v1", "0.5", "2.5")),
+        ),
+        "openai/gpt-6-luna" to listOf(
+            InputTier(271999, price("openrouter-public-prices-2026-11-20-v1", "0.1", "0.5")),
+            InputTier(Long.MAX_VALUE, price("openrouter-public-prices-2026-11-20-v1", "0.2", "0.75")),
+        ),
         "openai/gpt-5.6-sol" to listOf(
             InputTier(271_999, price(OPENROUTER_PRICE_VERSION, "2", "10")),
             InputTier(Long.MAX_VALUE, price(OPENROUTER_PRICE_VERSION, "4", "15")),

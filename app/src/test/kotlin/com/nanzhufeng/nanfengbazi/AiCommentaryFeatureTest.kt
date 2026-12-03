@@ -99,7 +99,7 @@ class AiCommentaryFeatureTest {
     @Test
     fun `截图录入拒绝已知的千问纯文本模型但允许视觉模型`() {
         assertEquals(
-            "当前千问模型 qwen3.7-max 仅支持文本输入，不能用于截图识别；请改用支持图片输入的视觉模型后再识别。",
+            "模型 qwen3.7-max 不在当前新版目录中，请在模型设置中重新选择后再发送。",
             aiVisionModelSupportMessage(
                 AiCommentaryProviderConfig(
                     providerId = AiCommentaryProviderId.QWEN,
@@ -116,7 +116,7 @@ class AiCommentaryFeatureTest {
                     providerId = AiCommentaryProviderId.OPEN_ROUTER,
                     enabled = true,
                     baseUrl = "https://openrouter.ai/api/v1",
-                    model = "openai/gpt-5.6-terra",
+                    model = "openai/gpt-6.2-sol",
                 ),
             ),
         )
@@ -129,34 +129,109 @@ class AiCommentaryFeatureTest {
         val qwen = AiCommentaryProviderPresets.defaults(AiCommentaryProviderId.QWEN)
 
         assertEquals("https://openrouter.ai/api/v1", openRouter.baseUrl)
-        assertEquals("openrouter/auto", openRouter.model)
+        assertEquals("openai/gpt-6.2-sol", openRouter.model)
         assertEquals("https://api.deepseek.com", deepSeek.baseUrl)
-        assertEquals("deepseek-v4-pro", deepSeek.model)
+        assertEquals("deepseek-flash", deepSeek.model)
         assertEquals("https://dashscope.aliyuncs.com/compatible-mode/v1", qwen.baseUrl)
-        assertEquals("qwen3.7-max", qwen.model)
+        assertEquals("qwen4-max", qwen.model)
         assertFalse(openRouter.enabled)
         assertFalse(deepSeek.enabled)
         assertFalse(qwen.enabled)
         assertEquals(
             listOf(
-                "openrouter/auto",
-                "openai/gpt-5.6-sol", "openai/gpt-5.6-terra", "openai/gpt-5.6-luna",
-                "anthropic/claude-fable-5", "anthropic/claude-opus-5",
-                "anthropic/claude-sonnet-5", "anthropic/claude-haiku-4.5",
-                "deepseek/deepseek-v4-pro", "deepseek/deepseek-v4-flash",
-                "qwen/qwen3.8-max", "qwen/qwen3.7-max",
-                "qwen/qwen3.7-plus", "qwen/qwen3.7-flash",
+                "openai/gpt-6.2-sol", "openai/gpt-6.2-astra",
+                "anthropic/claude-fable-5.2", "anthropic/claude-opus-5.5",
+                "anthropic/claude-sonnet-5.5", "anthropic/claude-haiku-5.5",
+                "deepseek/deepseek-v4.1-flash-1017", "qwen/qwen4-max",
             ),
             AiCommentaryProviderPresets.models(AiCommentaryProviderId.OPEN_ROUTER).map { it.model },
         )
         assertEquals(
-            listOf("deepseek-v4-pro", "deepseek-v4-flash"),
+            listOf("deepseek-flash"),
             AiCommentaryProviderPresets.models(AiCommentaryProviderId.DEEPSEEK).map { it.model },
         )
         assertEquals(
-            listOf("qwen3.7-max", "qwen3.7-plus", "qwen3.7-flash"),
+            listOf("qwen4-max"),
             AiCommentaryProviderPresets.models(AiCommentaryProviderId.QWEN).map { it.model },
         )
+    }
+
+    @Test
+    fun `所有旧预设升级到同服务商当前模型但未知配置不猜测`() {
+        val upgrades = listOf(
+            Triple(AiCommentaryProviderId.OPEN_ROUTER, "openrouter/auto", "openai/gpt-6.2-sol"),
+            Triple(AiCommentaryProviderId.OPEN_ROUTER, "openai/gpt-5.6-sol", "openai/gpt-6.2-sol"),
+            Triple(AiCommentaryProviderId.OPEN_ROUTER, "openai/gpt-5.6-terra", "openai/gpt-6.2-sol"),
+            Triple(AiCommentaryProviderId.OPEN_ROUTER, "openai/gpt-5.6-luna", "openai/gpt-6.2-sol"),
+            Triple(AiCommentaryProviderId.OPEN_ROUTER, "openai/gpt-6-sol", "openai/gpt-6.2-sol"),
+            Triple(AiCommentaryProviderId.OPEN_ROUTER, "openai/gpt-6.1-sol", "openai/gpt-6.2-sol"),
+            Triple(AiCommentaryProviderId.OPEN_ROUTER, "openai/gpt-6.1-terra", "openai/gpt-6.2-sol"),
+            Triple(AiCommentaryProviderId.OPEN_ROUTER, "openai/gpt-6-luna", "openai/gpt-6.2-sol"),
+            Triple(AiCommentaryProviderId.OPEN_ROUTER, "openai/gpt-6-astra", "openai/gpt-6.2-astra"),
+            Triple(AiCommentaryProviderId.OPEN_ROUTER, "anthropic/claude-fable-5", "anthropic/claude-fable-5.2"),
+            Triple(AiCommentaryProviderId.OPEN_ROUTER, "anthropic/claude-fable-5.1", "anthropic/claude-fable-5.2"),
+            Triple(AiCommentaryProviderId.OPEN_ROUTER, "anthropic/claude-opus-5", "anthropic/claude-opus-5.5"),
+            Triple(AiCommentaryProviderId.OPEN_ROUTER, "anthropic/claude-sonnet-5", "anthropic/claude-sonnet-5.5"),
+            Triple(AiCommentaryProviderId.OPEN_ROUTER, "anthropic/claude-haiku-4.5", "anthropic/claude-haiku-5.5"),
+            Triple(AiCommentaryProviderId.OPEN_ROUTER, "deepseek/deepseek-v4-pro", "deepseek/deepseek-v4.1-flash-1017"),
+            Triple(AiCommentaryProviderId.OPEN_ROUTER, "deepseek/deepseek-v4-pro-0813", "deepseek/deepseek-v4.1-flash-1017"),
+            Triple(AiCommentaryProviderId.OPEN_ROUTER, "deepseek/deepseek-v4-flash", "deepseek/deepseek-v4.1-flash-1017"),
+            Triple(AiCommentaryProviderId.OPEN_ROUTER, "deepseek/deepseek-v4.1-flash", "deepseek/deepseek-v4.1-flash-1017"),
+            Triple(AiCommentaryProviderId.OPEN_ROUTER, "qwen/qwen3.7-max", "qwen/qwen4-max"),
+            Triple(AiCommentaryProviderId.OPEN_ROUTER, "qwen/qwen3.7-plus", "qwen/qwen4-max"),
+            Triple(AiCommentaryProviderId.OPEN_ROUTER, "qwen/qwen3.7-flash", "qwen/qwen4-max"),
+            Triple(AiCommentaryProviderId.OPEN_ROUTER, "qwen/qwen3.8-max", "qwen/qwen4-max"),
+            Triple(AiCommentaryProviderId.OPEN_ROUTER, "qwen/qwen3.8-flash", "qwen/qwen4-max"),
+            Triple(AiCommentaryProviderId.DEEPSEEK, "deepseek-v4-pro", "deepseek-flash"),
+            Triple(AiCommentaryProviderId.DEEPSEEK, "deepseek-v4-pro-0813", "deepseek-flash"),
+            Triple(AiCommentaryProviderId.DEEPSEEK, "deepseek-v4-flash", "deepseek-flash"),
+            Triple(AiCommentaryProviderId.DEEPSEEK, "deepseek-v4.1-flash", "deepseek-flash"),
+            Triple(AiCommentaryProviderId.QWEN, "qwen3.7-max", "qwen4-max"),
+            Triple(AiCommentaryProviderId.QWEN, "qwen3.7-plus", "qwen4-max"),
+            Triple(AiCommentaryProviderId.QWEN, "qwen3.7-flash", "qwen4-max"),
+            Triple(AiCommentaryProviderId.QWEN, "qwen3.8-max", "qwen4-max"),
+            Triple(AiCommentaryProviderId.QWEN, "qwen3.8-flash", "qwen4-max"),
+        )
+        for ((provider, old, latest) in upgrades) {
+            assertEquals(latest, AiCommentaryProviderPresets.selectedModel(provider, old))
+            assertTrue(AiCommentaryProviderPresets.models(provider).any { it.model == latest })
+            assertEquals(latest, AiCommentaryProviderPresets.selectedModel(provider, latest))
+        }
+        val custom = "custom/unchanged-model"
+        assertEquals(custom, AiCommentaryProviderPresets.selectedModel(AiCommentaryProviderId.OPEN_ROUTER, custom))
+        val config = AiCommentaryProviderPresets.defaults(AiCommentaryProviderId.OPEN_ROUTER).copy(model = custom)
+        assertTrue(aiModelConfigurationMessage(config) != null)
+        assertTrue(aiVisionModelSupportMessage(config) != null)
+    }
+
+    @Test
+    fun `新模型的视觉和采样参数按服务能力处理`() {
+        val router = AiCommentaryProviderPresets.defaults(AiCommentaryProviderId.OPEN_ROUTER)
+        assertFalse(aiModelSupportsTemperature(router.copy(model = "openai/gpt-6.2-astra")))
+        assertFalse(aiModelSupportsTemperature(router.copy(model = "anthropic/claude-fable-5.2")))
+        assertTrue(aiModelSupportsTemperature(router.copy(model = "qwen/qwen4-max")))
+        assertEquals(null, aiVisionModelSupportMessage(router.copy(model = "qwen/qwen4-max")))
+        assertTrue(aiVisionModelSupportMessage(router.copy(model = "deepseek/deepseek-v4-pro-0813")) != null)
+        assertEquals(null, aiVisionModelSupportMessage(
+            AiCommentaryProviderPresets.defaults(AiCommentaryProviderId.DEEPSEEK),
+        ))
+    }
+
+    @Test
+    fun `新模型估算使用所在渠道币种且保留阶梯边界`() {
+        val now = Instant.parse("2026-11-20T00:00:00Z")
+        val direct = requireNotNull(AiCommentaryCostEstimator.estimate("qwen4-max", 1_000_000, 1_000_000, now))
+        assertEquals("CNY", direct.currencyCode)
+        assertEquals(40_000_000L, direct.totalMicros)
+        val router = requireNotNull(AiCommentaryCostEstimator.estimate("qwen/qwen4-max", 1_000_000, 1_000_000, now))
+        assertEquals("USD", router.currencyCode)
+        assertEquals(5_700_000L, router.totalMicros)
+        val below = requireNotNull(AiCommentaryCostEstimator.estimate("anthropic/claude-haiku-5.5", 99_999, 0, now))
+        val above = requireNotNull(AiCommentaryCostEstimator.estimate("anthropic/claude-haiku-5.5", 100_000, 0, now))
+        assertEquals(10_000L, below.totalMicros)
+        assertEquals(50_000L, above.totalMicros)
+        // Dynamic price schedules have no verified local estimator yet.
+        assertEquals(null, AiCommentaryCostEstimator.estimate("deepseek-flash", 100, 100, now))
     }
 
     @Test

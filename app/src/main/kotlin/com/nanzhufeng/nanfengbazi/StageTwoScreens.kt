@@ -16289,6 +16289,7 @@ private fun ProfessionalTimelineRow(
                         Box(
                             modifier = Modifier
                                 .then(columnModifier)
+                                .fillMaxHeight()
                                 .testTag("${tag}_column")
                                 .then(
                                     if (index < items.lastIndex) {
@@ -16298,8 +16299,8 @@ private fun ProfessionalTimelineRow(
                                             val dividerX = size.width - dividerStrokeWidth / 2f
                                             drawLine(
                                                 color = trailingDivider,
-                                                start = Offset(dividerX, 0f),
-                                                end = Offset(dividerX, size.height),
+                                                start = Offset(dividerX, 6.dp.toPx()),
+                                                end = Offset(dividerX, size.height - 6.dp.toPx()),
                                                 strokeWidth = dividerStrokeWidth,
                                             )
                                         }
@@ -16311,7 +16312,7 @@ private fun ProfessionalTimelineRow(
                             ProfessionalTimelineCell(
                                 item = displayedItem,
                                 selected = selected,
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier.fillMaxSize(),
                                 compact = true,
                                 onClick = {
                                     onSelect(ProfessionalFortuneSelection(layer, displayedItem.observedAt))
@@ -16324,7 +16325,7 @@ private fun ProfessionalTimelineRow(
                     // Short rows already fit completely. Avoid nesting another
                     // subcomposing LazyRow in the first vertical measure pass.
                     Row(
-                        modifier = Modifier.fillMaxSize().padding(vertical = 6.dp)
+                        modifier = Modifier.fillMaxSize()
                             .testTag("${tag}_list"),
                     ) {
                         items.forEachIndexed { index, item ->
@@ -16337,7 +16338,7 @@ private fun ProfessionalTimelineRow(
                     LazyRow(
                         state = listState,
                         modifier = Modifier.fillMaxSize().testTag("${tag}_list"),
-                        contentPadding = PaddingValues(vertical = 6.dp),
+                        contentPadding = PaddingValues(0.dp),
                         horizontalArrangement = Arrangement.Start,
                     ) {
                         itemsIndexed(items, key = { _, item -> item.key }) { index, item ->
@@ -16404,28 +16405,33 @@ private fun ProfessionalTimelineCell(
     compact: Boolean,
     onClick: () -> Unit,
 ) {
-        Box(
-            modifier = modifier
-                .testTag("timeline_${item.key}")
-                .then(if (selected) Modifier.testTag("selected_${item.key}") else Modifier)
-                .clip(RoundedCornerShape(8.dp))
-                .background(if (selected) NanfengGold.copy(alpha = 0.12f) else Color.Transparent)
-                .clickable(onClick = onClick),
-            propagateMinConstraints = true,
+    val pillarFontSize = (if (compact) 14.sp else 15.sp) *
+        if (selected) 1.06f else 1f
+    val informationColor = if (selected) MaterialTheme.colorScheme.onSurface
+        else MaterialTheme.colorScheme.onSurfaceVariant
+    Box(
+        modifier = modifier
+            .testTag("timeline_${item.key}")
+            .then(if (selected) Modifier.testTag("selected_${item.key}") else Modifier)
+            .clip(RectangleShape)
+            .background(if (selected) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.075f) else Color.Transparent)
+            .clickable(onClick = onClick)
+            .semantics { stateDescription = if (selected) "已选中" else "未选中" },
+        propagateMinConstraints = true,
+    ) {
+        Column(
+            modifier = Modifier.padding(
+                horizontal = if (compact) 0.dp else 2.dp,
+                vertical = 10.dp,
+            ),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Column(
-                modifier = Modifier.padding(
-                    horizontal = if (compact) 0.dp else 2.dp,
-                    vertical = 4.dp,
-                ),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
             Text(
                 item.label,
                 modifier = Modifier.testTag("timeline_${item.key}_label"),
                 fontSize = appFontSize(if (compact) 8.sp else 9.sp),
                 lineHeight = if (compact) 9.sp else 11.sp,
-                color = if (selected) NanfengGold else MaterialTheme.colorScheme.onSurfaceVariant,
+                color = informationColor,
                 maxLines = 1,
             )
             val stem = item.pillar.getOrNull(0)
@@ -16435,7 +16441,7 @@ private fun ProfessionalTimelineCell(
                 Text(
                     stageLabel.take(1),
                     modifier = Modifier.testTag("timeline_${item.key}_upper"),
-                    fontSize = appFontSize(if (compact) 14.sp else 15.sp),
+                    fontSize = appFontSize(pillarFontSize),
                     lineHeight = if (compact) 15.sp else 17.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
@@ -16446,12 +16452,12 @@ private fun ProfessionalTimelineCell(
                     modifier = Modifier
                         .padding(top = 2.dp)
                         .testTag("timeline_${item.key}_lower"),
-                    fontSize = appFontSize(if (compact) 14.sp else 15.sp),
+                    fontSize = appFontSize(pillarFontSize),
                     lineHeight = if (compact) 15.sp else 17.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
-                ProfessionalTimelineBranchDetail(item, compact)
+                ProfessionalTimelineBranchDetail(item, compact, selected)
             } else if (stem != null) {
                 Box(modifier = Modifier.testTag("timeline_${item.key}_stem_detail")) {
                     ProfessionalTenGodLabel(item.stemTenGod, compact)
@@ -16460,7 +16466,7 @@ private fun ProfessionalTimelineCell(
                     stem.toString(),
                     modifier = Modifier.testTag("timeline_${item.key}_stem"),
                     color = baziElementColor(stem),
-                    fontSize = appFontSize(if (compact) 14.sp else 15.sp),
+                    fontSize = appFontSize(pillarFontSize),
                     lineHeight = if (compact) 15.sp else 17.sp,
                     fontWeight = FontWeight.SemiBold,
                 )
@@ -16472,11 +16478,11 @@ private fun ProfessionalTimelineCell(
                         .padding(top = 2.dp)
                         .testTag("timeline_${item.key}_branch"),
                     color = baziElementColor(branch),
-                    fontSize = appFontSize(if (compact) 14.sp else 15.sp),
+                    fontSize = appFontSize(pillarFontSize),
                     lineHeight = if (compact) 15.sp else 17.sp,
                     fontWeight = FontWeight.SemiBold,
                 )
-                ProfessionalTimelineBranchDetail(item, compact)
+                ProfessionalTimelineBranchDetail(item, compact, selected)
             }
             Text(
                 item.subtitle,
@@ -16486,7 +16492,7 @@ private fun ProfessionalTimelineCell(
                 textAlign = TextAlign.Center,
                 fontSize = appFontSize(8.sp),
                 lineHeight = 9.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = informationColor,
                 maxLines = 2,
             )
             }
@@ -16497,6 +16503,7 @@ private fun ProfessionalTimelineCell(
 private fun ProfessionalTimelineBranchDetail(
     item: ProfessionalTimelineItem,
     compact: Boolean,
+    selected: Boolean,
 ) {
     Text(
         item.hiddenStems.joinToString(separator = "") { tenGodAbbreviation(it.tenGod) },
@@ -16504,7 +16511,8 @@ private fun ProfessionalTimelineBranchDetail(
             .testTag("timeline_${item.key}_branch_detail"),
         fontSize = appFontSize(if (compact) 8.sp else 9.sp),
         lineHeight = if (compact) 9.sp else 11.sp,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        color = if (selected) MaterialTheme.colorScheme.onSurface
+            else MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }
 

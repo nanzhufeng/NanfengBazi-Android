@@ -122,12 +122,27 @@ internal fun aiCommentaryHttpFailureMessage(
  * Screenshot intake sends an image, unlike commentary. Do not spend time or quota sending that
  * payload to a model which is publicly documented as text-only.
  */
-internal fun aiVisionModelSupportMessage(config: AiCommentaryProviderConfig): String? = when {
-    config.providerId == AiCommentaryProviderId.QWEN &&
-        config.model.startsWith("qwen3.7-max") ->
-        "当前千问模型 ${config.model} 仅支持文本输入，不能用于截图识别；请改用支持图片输入的视觉模型后再识别。"
-    else -> null
+internal fun aiModelConfigurationMessage(config: AiCommentaryProviderConfig): String? =
+    if (AiCommentaryProviderPresets.models(config.providerId).any { it.model == config.model }) null
+    else "模型 ${config.model} 不在当前新版目录中，请在模型设置中重新选择后再发送。"
+
+internal fun aiVisionModelSupportMessage(config: AiCommentaryProviderConfig): String? {
+    aiModelConfigurationMessage(config)?.let { return it }
+    val textOnly = when (config.providerId) {
+        AiCommentaryProviderId.QWEN -> config.model.startsWith("qwen3.7-max")
+        AiCommentaryProviderId.DEEPSEEK -> config.model.startsWith("deepseek-v4-pro")
+        AiCommentaryProviderId.OPEN_ROUTER -> config.model.startsWith("deepseek/deepseek-v4-pro") ||
+            config.model.startsWith("qwen/qwen3.7-max")
+    }
+    return if (textOnly) {
+        "当前${config.providerId.displayName}模型 ${config.model} 仅支持文本输入，不能用于截图识别；请改用支持图片输入的视觉模型后再识别。"
+    } else null
 }
+
+/** These reasoning families do not advertise temperature support on OpenRouter. */
+internal fun aiModelSupportsTemperature(config: AiCommentaryProviderConfig): Boolean =
+    config.providerId != AiCommentaryProviderId.OPEN_ROUTER ||
+        !(config.model.startsWith("openai/") || config.model.startsWith("anthropic/"))
 
 internal data class AiCommentaryResponsePayload(
     val content: String,
@@ -220,41 +235,82 @@ internal object AiCommentaryProviderPresets {
         )
     }
 
+    // Only the current generation is offered; legacy IDs are explicit migration inputs below.
     fun models(providerId: AiCommentaryProviderId): List<AiCommentaryModelPreset> = when (providerId) {
         AiCommentaryProviderId.OPEN_ROUTER -> listOf(
-            AiCommentaryModelPreset("自动选择", "OpenRouter 按可用性与任务自动路由", "openrouter/auto"),
-            AiCommentaryModelPreset("OpenAI · GPT-5.6 Sol", "旗舰档 · 复杂专业分析", "openai/gpt-5.6-sol"),
-            AiCommentaryModelPreset("OpenAI · GPT-5.6 Terra", "均衡档 · 能力与成本平衡", "openai/gpt-5.6-terra"),
-            AiCommentaryModelPreset("OpenAI · GPT-5.6 Luna", "快速档 · 低成本高吞吐", "openai/gpt-5.6-luna"),
-            AiCommentaryModelPreset("Anthropic · Claude Fable 5", "最高能力档 · 长时间复杂任务", "anthropic/claude-fable-5"),
-            AiCommentaryModelPreset("Anthropic · Claude Opus 5", "旗舰档 · 复杂推理与专业工作", "anthropic/claude-opus-5"),
-            AiCommentaryModelPreset("Anthropic · Claude Sonnet 5", "均衡档 · 速度与智能平衡", "anthropic/claude-sonnet-5"),
-            AiCommentaryModelPreset("Anthropic · Claude Haiku 4.5", "快速档 · 低延迟", "anthropic/claude-haiku-4.5"),
-            AiCommentaryModelPreset("DeepSeek · V4 Pro", "高能力档 · 复杂分析", "deepseek/deepseek-v4-pro"),
-            AiCommentaryModelPreset("DeepSeek · V4 Flash", "快速档 · 成本与速度优先", "deepseek/deepseek-v4-flash"),
-            AiCommentaryModelPreset("Qwen · 3.8 Max", "最新最高能力档", "qwen/qwen3.8-max"),
-            AiCommentaryModelPreset("Qwen · 3.7 Max", "旗舰档 · 复杂推理", "qwen/qwen3.7-max"),
-            AiCommentaryModelPreset("Qwen · 3.7 Plus", "均衡档 · 综合能力与成本平衡", "qwen/qwen3.7-plus"),
-            AiCommentaryModelPreset("Qwen · 3.7 Flash", "快速档 · 低成本", "qwen/qwen3.7-flash"),
+            AiCommentaryModelPreset("OpenAI · GPT-6.2 Sol", "当前通用模型 · 速度与能力平衡", "openai/gpt-6.2-sol"),
+            AiCommentaryModelPreset("OpenAI · GPT-6.2 Astra", "当前旗舰 · 复杂专业工作", "openai/gpt-6.2-astra"),
+            AiCommentaryModelPreset("Anthropic · Claude Fable 5.2", "当前最高能力档 · 长时间复杂任务", "anthropic/claude-fable-5.2"),
+            AiCommentaryModelPreset("Anthropic · Claude Opus 5.5", "当前旗舰 · 专业分析", "anthropic/claude-opus-5.5"),
+            AiCommentaryModelPreset("Anthropic · Claude Sonnet 5.5", "当前均衡档 · 速度与智能平衡", "anthropic/claude-sonnet-5.5"),
+            AiCommentaryModelPreset("Anthropic · Claude Haiku 5.5", "当前快速档 · 低延迟", "anthropic/claude-haiku-5.5"),
+            AiCommentaryModelPreset("DeepSeek · V4.1 Flash 1017", "当前多模态模型 · 速度与成本优先", "deepseek/deepseek-v4.1-flash-1017"),
+            AiCommentaryModelPreset("Qwen · 4 Max", "当前旗舰多模态模型", "qwen/qwen4-max"),
         )
         AiCommentaryProviderId.DEEPSEEK -> listOf(
-            AiCommentaryModelPreset("DeepSeek V4 Pro", "高能力档 · 复杂分析优先", "deepseek-v4-pro"),
-            AiCommentaryModelPreset("DeepSeek V4 Flash", "快速档 · 速度与成本优先", "deepseek-v4-flash"),
+            AiCommentaryModelPreset("DeepSeek V4.1 Flash 1017", "当前多模态模型 · 速度与成本优先", "deepseek-flash"),
         )
         AiCommentaryProviderId.QWEN -> listOf(
-            AiCommentaryModelPreset("Qwen 3.7 Max", "旗舰档 · 复杂推理优先", "qwen3.7-max"),
-            AiCommentaryModelPreset("Qwen 3.7 Plus", "均衡档 · 综合能力与成本平衡", "qwen3.7-plus"),
-            AiCommentaryModelPreset("Qwen 3.7 Flash", "快速档 · 低成本", "qwen3.7-flash"),
+            AiCommentaryModelPreset("Qwen 4 Max", "当前旗舰多模态模型", "qwen4-max"),
         )
     }
 
-    fun selectedModel(providerId: AiCommentaryProviderId, storedModel: String): String =
-        models(providerId).firstOrNull { it.model == storedModel }?.model
-            ?: models(providerId).first().model
+    // Explicit migrations for shipped preset IDs; unknown/custom IDs are never guessed.
+    private val open_routerMigrations = mapOf(
+        "openrouter/auto" to "openai/gpt-6.2-sol",
+        "openai/gpt-5.6-sol" to "openai/gpt-6.2-sol",
+        "openai/gpt-5.6-terra" to "openai/gpt-6.2-sol",
+        "openai/gpt-5.6-luna" to "openai/gpt-6.2-sol",
+        "openai/gpt-6-sol" to "openai/gpt-6.2-sol",
+        "openai/gpt-6.1-sol" to "openai/gpt-6.2-sol",
+        "openai/gpt-6.1-terra" to "openai/gpt-6.2-sol",
+        "openai/gpt-6-luna" to "openai/gpt-6.2-sol",
+        "openai/gpt-6-astra" to "openai/gpt-6.2-astra",
+        "anthropic/claude-fable-5" to "anthropic/claude-fable-5.2",
+        "anthropic/claude-fable-5.1" to "anthropic/claude-fable-5.2",
+        "anthropic/claude-opus-5" to "anthropic/claude-opus-5.5",
+        "anthropic/claude-sonnet-5" to "anthropic/claude-sonnet-5.5",
+        "anthropic/claude-haiku-4.5" to "anthropic/claude-haiku-5.5",
+        "deepseek/deepseek-v4-pro" to "deepseek/deepseek-v4.1-flash-1017",
+        "deepseek/deepseek-v4-pro-0813" to "deepseek/deepseek-v4.1-flash-1017",
+        "deepseek/deepseek-v4-flash" to "deepseek/deepseek-v4.1-flash-1017",
+        "deepseek/deepseek-v4.1-flash" to "deepseek/deepseek-v4.1-flash-1017",
+        "qwen/qwen3.7-max" to "qwen/qwen4-max",
+        "qwen/qwen3.7-plus" to "qwen/qwen4-max",
+        "qwen/qwen3.7-flash" to "qwen/qwen4-max",
+        "qwen/qwen3.8-max" to "qwen/qwen4-max",
+        "qwen/qwen3.8-flash" to "qwen/qwen4-max",
+    )
+
+    private val deepseekMigrations = mapOf(
+        "deepseek-v4-pro" to "deepseek-flash",
+        "deepseek-v4-pro-0813" to "deepseek-flash",
+        "deepseek-v4-flash" to "deepseek-flash",
+        "deepseek-v4.1-flash" to "deepseek-flash",
+    )
+
+    private val qwenMigrations = mapOf(
+        "qwen3.7-max" to "qwen4-max",
+        "qwen3.7-plus" to "qwen4-max",
+        "qwen3.7-flash" to "qwen4-max",
+        "qwen3.8-max" to "qwen4-max",
+        "qwen3.8-flash" to "qwen4-max",
+    )
+
+    fun selectedModel(providerId: AiCommentaryProviderId, storedModel: String): String {
+        val model = storedModel.trim()
+        if (model.isBlank()) return models(providerId).first().model
+        val migrations = when (providerId) {
+            AiCommentaryProviderId.OPEN_ROUTER -> open_routerMigrations
+            AiCommentaryProviderId.DEEPSEEK -> deepseekMigrations
+            AiCommentaryProviderId.QWEN -> qwenMigrations
+        }
+        return migrations[model] ?: model
+    }
 
     fun displayModel(providerId: AiCommentaryProviderId, model: String): String =
-        models(providerId).firstOrNull { it.model == model }?.label
-            ?: models(providerId).first().label
+        models(providerId).firstOrNull { it.model == selectedModel(providerId, model) }?.label
+            ?: "$model（请重新选择当前模型）"
 }
 
 interface AiCommentarySettingsStore {
@@ -329,14 +385,15 @@ internal class SecureAiCommentarySettings(context: Context) : AiCommentarySettin
     override fun configs(): Map<AiCommentaryProviderId, AiCommentaryProviderConfig> =
         AiCommentaryProviderPresets.providerIds.associateWith { providerId ->
             val defaults = AiCommentaryProviderPresets.defaults(providerId)
+            val storedModel = preferences.getString(key(providerId, "model"), defaults.model).orEmpty()
+            val model = AiCommentaryProviderPresets.selectedModel(providerId, storedModel)
+            if (storedModel != model) {
+                preferences.edit().putString(key(providerId, "model"), model).apply()
+            }
             defaults.copy(
                 enabled = preferences.getBoolean(key(providerId, "enabled"), defaults.enabled),
                 baseUrl = defaults.baseUrl,
-                model = AiCommentaryProviderPresets.selectedModel(
-                    providerId,
-                    preferences.getString(key(providerId, "model"), defaults.model)
-                        ?.trim().orEmpty(),
-                ),
+                model = model,
                 hasApiKey = !apiKey(providerId).isNullOrBlank(),
             )
         }
@@ -473,11 +530,14 @@ internal class OpenAiCompatibleAiCommentaryGenerator(
                 retryable = false,
             )
         }
+        aiModelConfigurationMessage(request.provider)?.let { issue ->
+            return@withContext AiCommentaryGenerationResult.Failure(issue, retryable = false)
+        }
         val body = buildJsonObject {
             put("model", request.provider.model)
             put("stream", true)
             put("stream_options", buildJsonObject { put("include_usage", true) })
-            put("temperature", 0.2)
+            if (aiModelSupportsTemperature(request.provider)) put("temperature", 0.2)
             if (request.provider.providerId == AiCommentaryProviderId.QWEN) {
                 // This task only needs four concise evidence sections. Avoid an unbounded hidden
                 // reasoning pass, which delays the first response enough to cause false timeouts.

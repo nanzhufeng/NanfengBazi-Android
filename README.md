@@ -6,12 +6,13 @@
 
 ## 软件预览
 
-以下预览来自 v1.0.17 Release 安装包的 API 35 模拟器运行页面（1080 × 2400），使用合成演示资料。
+以下预览来自 v1.0.18 正式 安装包的 API 35 模拟器运行页面（1080 × 2400），使用合成演示资料。
 
 <p align="center">
-  <img src="docs/screenshots/home.png" width="30%" alt="首页排盘" />
-  <img src="docs/screenshots/records.png" width="30%" alt="命例记录" />
-  <img src="docs/screenshots/professional.png" width="30%" alt="专业细盘" />
+  <img src="docs/screenshots/home.png" width="23%" alt="首页排盘" />
+  <img src="docs/screenshots/records.png" width="23%" alt="命例记录" />
+  <img src="docs/screenshots/professional.png" width="23%" alt="专业细盘" />
+  <img src="docs/screenshots/models.png" width="23%" alt="AI 模型设置" />
 </p>
 
 ## 核心功能

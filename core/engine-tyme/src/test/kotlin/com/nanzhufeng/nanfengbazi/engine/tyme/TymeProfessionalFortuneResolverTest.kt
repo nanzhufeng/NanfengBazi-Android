@@ -113,7 +113,7 @@ class TymeProfessionalFortuneResolverTest {
         assertTrue(position.hourlyTimeline.size in 1..12)
         assertTrue(position.annualTimeline.any { it.selected })
         assertTrue(position.monthlyTimeline.any { it.selected })
-        assertTrue(position.dailyTimeline.single { it.selected }.subtitle == "已选")
+        assertEquals("周四", position.dailyTimeline.single { it.selected }.subtitle)
         assertTrue(position.hourlyTimeline.any { it.selected })
         assertTrue(position.hourlyTimeline.all { it.hiddenStems.isNotEmpty() })
         assertEquals(33, position.completedAge)
